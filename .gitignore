@@ -1,0 +1,7 @@
+*.csv
+*.sql
+data/
+*.ipynb
+__pycache__/
+.vscode/
+todo.md
