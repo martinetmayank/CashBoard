@@ -4,7 +4,7 @@ import streamlit as st
 from config.colors import PASTEL_BLUE, PASTEL_GREEN, PASTEL_RED
 from plots import create_bidirectional_bar_chart, create_yoy_bar_chart
 from utils.helper import create_monthly_df, get_yoy_df
-from utils.loader import load_data
+from utils.loader import load_dashboard_data
 from utils.metrics import create_spending_summary
 
 st.set_page_config(
@@ -14,8 +14,9 @@ st.set_page_config(
 
 
 def main():
-    # TODO: Move to an upload method
-    df = load_data("data/data.csv")
+    df = load_dashboard_data()
+    if df is None:
+        return
 
     max_data_date: pd.Timestamp = df["date"].max()  # type: ignore
 
