@@ -2,9 +2,13 @@ import pandas as pd
 import streamlit as st
 
 from config.colors import PASTEL_BLUE, PASTEL_GREEN, PASTEL_RED
-from plots import create_bidirectional_bar_chart, create_yoy_bar_chart
-from utils.helper import create_monthly_df, get_yoy_df
-from utils.loader import load_data
+from plots import (
+    create_bidirectional_bar_chart,
+    create_run_chase_chart,
+    create_yoy_bar_chart,
+)
+from utils.helper import create_monthly_df, get_run_chase_df, get_yoy_df
+from utils.loader import load_dashboard_data
 from utils.metrics import create_spending_summary
 
 st.set_page_config(
@@ -14,8 +18,9 @@ st.set_page_config(
 
 
 def main():
-    # TODO: Move to an upload method
-    df = load_data("data/data.csv")
+    df = load_dashboard_data()
+    if df is None:
+        return
 
     max_data_date: pd.Timestamp = df["date"].max()  # type: ignore
 
@@ -48,6 +53,32 @@ def main():
         title="Income Year-over-Year",
     )
 
+    expense_run_chase_df = get_run_chase_df(
+        df=df,
+        value_col="expense",
+        max_date=max_data_date,
+    )
+    expense_run_chase_chart = create_run_chase_chart(
+        df=expense_run_chase_df,
+        value_name="expense",
+        colors=[PASTEL_GREEN, PASTEL_BLUE],
+        height=450,
+        title="Expense Run Chase (2025 vs 2026)",
+    )
+
+    income_run_chase_df = get_run_chase_df(
+        df=df,
+        value_col="income",
+        max_date=max_data_date,
+    )
+    income_run_chase_chart = create_run_chase_chart(
+        df=income_run_chase_df,
+        value_name="income",
+        colors=[PASTEL_GREEN, PASTEL_BLUE],
+        height=450,
+        title="Income Run Chase (2025 vs 2026)",
+    )
+
     col1, col2 = st.columns([1, 1])
     with col1, st.container(border=True):
         st.altair_chart(
@@ -60,17 +91,21 @@ def main():
             width="stretch",
         )
 
-    # charts = [
-    #     bidirectional_chart,
-    #     income_yoy_chart,
-    # ]
+    with st.container(border=True):
+        tab_expense, tab_income = st.tabs(["Expense Chase", "Income Chase"])
+        with tab_expense:
+            st.altair_chart(
+                expense_run_chase_chart,
+                width="stretch",
+            )
+        with tab_income:
+            st.altair_chart(
+                income_run_chase_chart,
+                width="stretch",
+            )
 
-    # for chart in charts:
-    #     st.altair_chart(
-    #         chart,
-    #         use_container_width=True,
-    #     )
-    #
+    st.markdown('<div style="height: 30px;"></div>', unsafe_allow_html=True)
+
     st.markdown(
         f"""
         <div style="

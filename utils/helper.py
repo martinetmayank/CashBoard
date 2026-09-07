@@ -83,3 +83,80 @@ def get_spends(
         this_year_agg_expenses,
         estimated_expense_at_same_rate,
     )
+
+
+def get_run_chase_df(
+    df: pd.DataFrame,
+    value_col: str = "expense",
+    max_date: pd.Timestamp | None = None,
+) -> pd.DataFrame:
+    df = df.copy()
+    df["date"] = pd.to_datetime(df["date"]).dt.normalize()
+    if "year" not in df.columns:
+        df["year"] = df["date"].dt.year
+    if "month" not in df.columns:
+        df["month"] = df["date"].dt.month
+
+    if max_date is None:
+        max_date = df["date"].max()
+
+    is_income = value_col.lower() in ["income", "earning", "earnings"]
+    filtered_df = df[df["income"] == is_income].copy()
+    filtered_df["amount"] = (
+        pd.to_numeric(filtered_df["amount"], errors="coerce").fillna(0.0).abs()
+    )
+
+    month_names = {
+        1: "Jan",
+        2: "Feb",
+        3: "Mar",
+        4: "Apr",
+        5: "May",
+        6: "Jun",
+        7: "Jul",
+        8: "Aug",
+        9: "Sep",
+        10: "Oct",
+        11: "Nov",
+        12: "Dec",
+    }
+
+    if filtered_df.empty:
+        return pd.DataFrame(
+            columns=[
+                "year",
+                "month",
+                "month_label",
+                "monthly_amount",
+                "cum_amount",
+            ]
+        )
+
+    records: list[pd.DataFrame] = []
+    unique_years = sorted(filtered_df["year"].unique())
+
+    for year in unique_years:
+        ydf = filtered_df[filtered_df["year"] == year]
+        end_month = max_date.month if year == max_date.year else 12
+
+        monthly_series = ydf.groupby("month")["amount"].sum()
+        month_idx = pd.Index(range(1, end_month + 1), name="month")
+        monthly_df = monthly_series.reindex(month_idx, fill_value=0.0).reset_index()
+        monthly_df.columns = ["month", "monthly_amount"]
+        monthly_df["month_label"] = monthly_df["month"].map(month_names)
+        monthly_df["cum_amount"] = monthly_df["monthly_amount"].cumsum()
+        monthly_df["year"] = str(year)
+        records.append(monthly_df)
+
+    if not records:
+        return pd.DataFrame(
+            columns=[
+                "year",
+                "month",
+                "month_label",
+                "monthly_amount",
+                "cum_amount",
+            ]
+        )
+
+    return pd.concat(records, ignore_index=True)

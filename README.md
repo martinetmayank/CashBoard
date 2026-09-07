@@ -81,16 +81,16 @@ Cashew BI/
 
 ## 💻 Usage
 
-1. **Place your Cashew export data**:
-   Export your transaction history from the Cashew app as a CSV file and save it to `data/data.csv`.
-
-2. **Run the Streamlit application**:
+1. **Run the Streamlit application**:
    ```bash
    streamlit run app.py
    ```
 
-3. **View the dashboard**:
-   Open your browser and navigate to `http://localhost:8501`.
+2. **Upload your data**:
+   Open `http://localhost:8501` in your browser. Use the **Upload Data (CSV)** section to upload your Cashew export CSV.
+
+3. **Explore your finances**:
+   The dashboard immediately calculates and populates your spending summary, cash flow, and YoY income analytics.
 
 ---
 
@@ -112,7 +112,8 @@ The data loader expects standard CSV exports from Cashew containing the followin
 
 ## 🗺️ Roadmap
 
-- [ ] In-app file uploader to dynamically load CSV exports without replacing files manually.
+- [x] In-app file uploader to dynamically load CSV exports without hardcoded files.
+- [ ] SQLite (`.sql`/`.db`) database export import support.
 - [ ] Category-wise and account-wise expense breakdown charts.
 - [ ] Consolidated single-card executive summary banner option.
 - [ ] Multi-currency support and budget variance tracking.
@@ -122,3 +123,4 @@ The data loader expects standard CSV exports from Cashew containing the followin
 ## 📄 License
 
 This project is open source and available under the [MIT License](LICENSE).
+
