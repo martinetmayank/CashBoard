@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 
-from config.colors import PASTEL_BLUE, PASTEL_GREEN, PASTEL_RED
+from config.colors import PASTEL_GREEN, PASTEL_RED
 from plots import (
     create_bidirectional_bar_chart,
     create_expense_scatter_chart,
@@ -30,6 +30,10 @@ def main():
         df=month_df,
         value_col="income",
     )
+    expense_yoy_df = get_yoy_df(
+        df=month_df,
+        value_col="expense",
+    ).abs()
 
     create_spending_summary(
         df=month_df,
@@ -42,16 +46,22 @@ def main():
         month_df,
         ["income", "expense"],
         [PASTEL_GREEN, PASTEL_RED],
-        height=500,
+        height=450,
         title="Monthly Cash Flow (Income vs Expense)",
     )
 
     income_yoy_chart = create_yoy_bar_chart(
         income_yoy_df,
         value_name="income",
-        colors=[PASTEL_GREEN, PASTEL_BLUE],
-        height=500,
+        height=450,
         title="Income Year-over-Year",
+    )
+
+    expense_yoy_chart = create_yoy_bar_chart(
+        expense_yoy_df,
+        value_name="expense",
+        height=450,
+        title="Expense Year-over-Year",
     )
 
     expense_run_chase_df = get_run_chase_df(
@@ -61,10 +71,9 @@ def main():
     )
     expense_run_chase_chart = create_run_chase_chart(
         df=expense_run_chase_df,
-        value_name="expense",
-        colors=[PASTEL_GREEN, PASTEL_BLUE],
+        value_col="expense",
         height=450,
-        title="Expense Run Chase (2025 vs 2026)",
+        curve_tension=0.75,
     )
 
     income_run_chase_df = get_run_chase_df(
@@ -74,21 +83,26 @@ def main():
     )
     income_run_chase_chart = create_run_chase_chart(
         df=income_run_chase_df,
-        value_name="income",
-        colors=[PASTEL_GREEN, PASTEL_BLUE],
+        value_col="income",
         height=450,
-        title="Income Run Chase (2025 vs 2026)",
+        curve_tension=0.75,
     )
 
-    col1, col2 = st.columns([1, 1])
-    with col1, st.container(border=True):
+    with st.container(border=True):
         st.altair_chart(
             bidirectional_chart,
             width="stretch",
         )
-    with col2, st.container(border=True):
+
+    col1, col2 = st.columns([1, 1])
+    with col1, st.container(border=True):
         st.altair_chart(
             income_yoy_chart,
+            width="stretch",
+        )
+    with col2, st.container(border=True):
+        st.altair_chart(
+            expense_yoy_chart,
             width="stretch",
         )
 
@@ -117,7 +131,6 @@ def main():
             )
         expense_dist_chart = create_expense_scatter_chart(
             df=df,
-            colors=[PASTEL_GREEN, PASTEL_BLUE],
             height=500,
             mode="box" if dist_view == "Box Plot" else "scatter",
         )

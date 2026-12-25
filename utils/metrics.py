@@ -9,6 +9,7 @@ def create_spending_summary(
     max_data_date: pd.Timestamp,
     border: bool = True,
     bottom_padding: int = 30,
+    title: str | None = "Expense Summary",
 ) -> None:
     last_year_date = pd.Timestamp(
         max_data_date.year - 1,
@@ -64,7 +65,21 @@ def create_spending_summary(
         average_color = None
         average_background = None
 
+    last_year = max_data_date.year - 1
     days_elapsed = (max_data_date - pd.Timestamp(max_data_date.year, 1, 1)).days + 1
+    day_word = "day" if days_elapsed == 1 else "days"
+    early_year_note_html = ""
+    if days_elapsed < 30:
+        early_year_note_html = f"""
+            <div style="
+                text-align: center;
+                color: #888;
+                font-size: 0.72rem;
+                margin-top: 4px;
+            ">
+                Early-year estimate — based on {days_elapsed} {day_word} of data, may be volatile
+            </div>
+        """
 
     delta_html = ""
     if delta_text is not None:
@@ -82,7 +97,21 @@ def create_spending_summary(
             </div>
         """
 
+    title_html = ""
+    if title:
+        title_html = f"""
+            <div style="
+                text-align: center;
+                font-size: 1rem;
+                font-weight: 600;
+                margin-bottom: 14px;
+            ">
+                {title}
+            </div>
+        """
+
     summary_html = f"""
+        {title_html}
         <div style="
             display: flex;
             align-items: center;
@@ -121,7 +150,7 @@ def create_spending_summary(
                     font-size: 0.8rem;
                     margin-top: 6px;
                 ">
-                    Through {max_data_date:%d %b %Y} ({days_elapsed} days)
+                    Through {max_data_date:%d %b %Y} ({days_elapsed} {day_word})
                 </div>
             </div>
 
@@ -159,7 +188,7 @@ def create_spending_summary(
                     font-size: 0.8rem;
                     margin-top: 6px;
                 ">
-                    Last year: ₹{last_year_average_spends_per_day:,.0f} / day
+                    {last_year}: ₹{last_year_average_spends_per_day:,.0f} / day
                 </div>
             </div>
 
@@ -196,10 +225,11 @@ def create_spending_summary(
                     font-size: 0.8rem;
                     margin-top: 6px;
                 ">
-                    Last year total: ₹{last_year_agg_spends:,.0f}
+                    {last_year} total: ₹{last_year_agg_spends:,.0f}
                 </div>
             </div>
         </div>
+        {early_year_note_html}
     """
 
     with st.container(border=border):

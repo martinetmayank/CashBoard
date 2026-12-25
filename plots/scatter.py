@@ -5,7 +5,7 @@ import altair as alt
 import numpy as np
 import pandas as pd
 
-from config.colors import PASTEL_BLUE, PASTEL_GREEN
+from config.colors import get_year_colors
 
 MONTH_NAMES = {
     1: "Jan",
@@ -264,8 +264,6 @@ def create_expense_scatter_chart(
     or matching log-space Tukey box plot of individual expense transactions
     across the 12 months, grouped and colored by year.
     """
-    palette = colors if colors else [PASTEL_GREEN, PASTEL_BLUE]
-
     chart_df = df.copy()
     if "income" in chart_df.columns:
         chart_df = chart_df[~chart_df["income"].astype(bool)].copy()
@@ -283,19 +281,8 @@ def create_expense_scatter_chart(
     chart_df["month_label"] = chart_df["month"].map(MONTH_NAMES)
     chart_df["amount_fmt"] = chart_df["amount"].map(lambda v: f"₹{v:,.2f}")
 
-    unique_years = sorted(chart_df["year"].unique())
-    if unique_years:
-        latest_year = max(int(y) for y in unique_years)
-        color_map = {
-            str(latest_year - 1): PASTEL_GREEN,
-            str(latest_year): PASTEL_BLUE,
-        }
-    else:
-        color_map = {}
-
-    range_colors = [
-        color_map.get(y, palette[i % len(palette)]) for i, y in enumerate(unique_years)
-    ]
+    unique_years = sorted(chart_df["year"].unique(), key=int)
+    range_colors = get_year_colors(unique_years, fallback_palette=colors)
 
     year_offsets, half_lane_width = _compute_year_layout(len(unique_years))
     year_offset_map = dict(zip(unique_years, year_offsets, strict=False))
@@ -476,6 +463,7 @@ def create_expense_scatter_chart(
             "Click legend to isolate year"
         )
     else:
+        dot_size = 21.0 if len(unique_years) <= 2 else 15.0
         if not chart_df.empty:
             jitter = np.zeros(len(chart_df), dtype=float)
             log_all = np.log10(chart_df["amount"].to_numpy(dtype=float))
@@ -487,7 +475,7 @@ def create_expense_scatter_chart(
                     half_width=half_lane_width,
                     log_span=log_span,
                     height=height,
-                    dot_size=21.0,
+                    dot_size=dot_size,
                 )
             chart_df["x_pos"] = chart_df["x_center"] + jitter
         else:
@@ -508,7 +496,7 @@ def create_expense_scatter_chart(
 
         dots = (
             alt.Chart(chart_df)
-            .mark_circle(size=21, strokeWidth=0)
+            .mark_circle(size=dot_size, strokeWidth=0)
             .encode(
                 x=alt.X("x_pos:Q", title=None, scale=x_scale, axis=x_axis),
                 y=y_enc,

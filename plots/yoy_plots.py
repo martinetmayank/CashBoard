@@ -1,11 +1,13 @@
 import altair as alt
 import pandas as pd
 
+from config.colors import get_year_colors
+
 
 def create_yoy_bar_chart(
     yoy_df: pd.DataFrame,
     value_name: str,
-    colors: list[str],
+    colors: list[str] | None = None,
     height: int = 400,
     title: str | alt.TitleParams | None = None,
 ) -> alt.Chart:
@@ -40,9 +42,14 @@ def create_yoy_bar_chart(
 
     chart_df["month_label"] = chart_df["month"].map(month_names)  # type: ignore
 
+    unique_years = sorted(chart_df["year"].unique(), key=int)
+    range_colors = get_year_colors(unique_years, fallback_palette=colors)
+    n_years = len(unique_years)
+    bar_size = 18 if n_years <= 2 else (11 if n_years == 3 else 8)
+
     chart = (
         alt.Chart(chart_df)
-        .mark_bar(size=18)
+        .mark_bar(size=bar_size)
         .encode(
             x=alt.X(
                 "month_label:N",
@@ -52,6 +59,7 @@ def create_yoy_bar_chart(
             xOffset=alt.XOffset(
                 "year:N",
                 title=None,
+                sort=unique_years,
             ),
             y=alt.Y(
                 f"{value_name}:Q",
@@ -63,7 +71,8 @@ def create_yoy_bar_chart(
                 "year:N",
                 title=None,
                 scale=alt.Scale(
-                    range=colors,
+                    domain=unique_years,
+                    range=range_colors,
                 ),
                 legend=alt.Legend(
                     orient="bottom",

@@ -18,7 +18,7 @@ def create_bidirectional_bar_chart(
             value_cols,  # type: ignore
             as_=["type", "amount"],
         )
-        .mark_bar(size=18)
+        .mark_bar(width=alt.RelativeBandSize(band=0.72))
         .encode(
             x=alt.X(
                 "month_label:N",

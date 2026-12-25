@@ -1,7 +1,9 @@
+from typing import Any
+
 import altair as alt
 import pandas as pd
 
-from config.colors import PASTEL_BLUE, PASTEL_GREEN
+from config.colors import get_year_color_map
 
 MONTH_NAMES = {
     1: "Jan",
@@ -18,18 +20,40 @@ MONTH_NAMES = {
     12: "Dec",
 }
 MONTH_ORDER = list(MONTH_NAMES.values())
+TENSION_INTERPOLATIONS = {"cardinal", "cardinal-open", "cardinal-closed", "bundle"}
+
+
+def _format_years_label(unique_years: list[str]) -> str:
+    if not unique_years:
+        return ""
+    if len(unique_years) == 1:
+        return unique_years[0]
+    if len(unique_years) == 2:
+        return f"{unique_years[0]} vs {unique_years[1]}"
+    return f"{unique_years[0]}–{unique_years[-1]}"
 
 
 def create_run_chase_chart(
     df: pd.DataFrame,
-    value_name: str,
-    colors: list[str],
+    value_name: str | None = None,
+    colors: list[str] | None = None,
     height: int = 450,
     title: str | alt.TitleParams | None = None,
+    curve_interpolate: str = "cardinal",
+    curve_tension: float = 0.75,
+    value_col: str | None = None,
 ) -> alt.LayerChart | alt.FacetChart:
     """Creates a cricket-style run chase / worm graph comparing cumulative progress
-    across months (Jan-Dec) for 2025 vs 2026.
+    across months (Jan-Dec) for all available years.
+
+    Args:
+        curve_interpolate: Vega line interpolation mode (e.g. "cardinal",
+            "linear", "monotone").
+        curve_tension: Smoothness control for cardinal/bundle interpolation
+            (0.0 = smoothest curve, 1.0 = straight segments).
     """
+    metric_name = value_col if value_col is not None else (value_name or "expense")
+
     chart_df = df.copy()
 
     chart_df["year"] = chart_df["year"].astype(str)
@@ -37,11 +61,9 @@ def create_run_chase_chart(
     if "month_label" not in chart_df.columns:
         chart_df["month_label"] = chart_df["month"].map(MONTH_NAMES)
 
-    unique_years = [str(y) for y in sorted(chart_df["year"].unique())]
-    color_map = {"2025": PASTEL_GREEN, "2026": PASTEL_BLUE}
-    range_colors = [
-        color_map.get(y, colors[i % len(colors)]) for i, y in enumerate(unique_years)
-    ]
+    unique_years = sorted(chart_df["year"].unique(), key=int)
+    color_map = get_year_color_map(unique_years, fallback_palette=colors)
+    range_colors = [color_map[y] for y in unique_years]
 
     base = alt.Chart(chart_df).encode(
         x=alt.X(
@@ -81,11 +103,14 @@ def create_run_chase_chart(
         ),
     )
 
-    # 1. Main run chase lines (worm curve)
-    lines = base.mark_line(
-        interpolate="monotone",
-        strokeWidth=3,
-    )
+    # 1. Main run chase lines (controlled smoothness via interpolate + tension)
+    line_kwargs: dict[str, Any] = {
+        "interpolate": curve_interpolate,
+        "strokeWidth": 3,
+    }
+    if curve_interpolate in TENSION_INTERPOLATIONS:
+        line_kwargs["tension"] = float(min(max(curve_tension, 0.0), 1.0))
+    lines = base.mark_line(**line_kwargs)
 
     # 2. Points along the worm line for each month
     points = base.mark_circle(
@@ -96,12 +121,12 @@ def create_run_chase_chart(
             alt.Tooltip("year:N", title="Year"),
             alt.Tooltip(
                 "cum_amount:Q",
-                title=f"Cumulative {value_name.title()}",
+                title=f"Cumulative {metric_name.title()}",
                 format=",.2f",
             ),
             alt.Tooltip(
                 "monthly_amount:Q",
-                title=f"Monthly {value_name.title()}",
+                title=f"Monthly {metric_name.title()}",
                 format=",.2f",
             ),
         ]
@@ -177,18 +202,20 @@ def create_run_chase_chart(
         .transform_filter(nearest)
     )
 
-    layers: list[alt.Chart] = [lines, hover_band, selector, cursor_rule, points]
+    layers: list[alt.Chart] = []
 
-    # 3. If 2025 exists, add a target rule (like 1st innings target score)
-    if "2025" in unique_years:
-        df_2025 = chart_df[chart_df["year"] == "2025"]
-        if not df_2025.empty:
-            target_val = df_2025.sort_values("month")["cum_amount"].iloc[-1]
+    # 3. Target reference rules for all prior years (each in its own year color)
+    if len(unique_years) >= 2:
+        for year in unique_years[:-1]:
+            df_year = chart_df[chart_df["year"] == year]
+            if df_year.empty:
+                continue
+            target_val = float(df_year.sort_values("month")["cum_amount"].iloc[-1])
             target_df = pd.DataFrame(
                 [
                     {
                         "target": target_val,
-                        "label": f"2025 Target ({value_name.title()}): ₹{target_val:,.2f}",
+                        "label": f"{year} Target ({metric_name.title()}): ₹{target_val:,.2f}",
                     }
                 ]
             )
@@ -197,7 +224,7 @@ def create_run_chase_chart(
                 .mark_rule(
                     strokeDash=[4, 4],
                     strokeWidth=1.5,
-                    color=PASTEL_GREEN,
+                    color=color_map[year],
                     opacity=0.6,
                 )
                 .encode(
@@ -207,6 +234,8 @@ def create_run_chase_chart(
             )
             layers.append(target_rule)
 
+    layers.extend([lines, hover_band, selector, cursor_rule, points])
+
     hover_points = base.mark_circle(size=120).encode(
         opacity=alt.condition(nearest, alt.value(1), alt.value(0)),
         tooltip=[
@@ -214,12 +243,12 @@ def create_run_chase_chart(
             alt.Tooltip("year:N", title="Year"),
             alt.Tooltip(
                 "cum_amount:Q",
-                title=f"Cumulative {value_name.title()}",
+                title=f"Cumulative {metric_name.title()}",
                 format=",.2f",
             ),
             alt.Tooltip(
                 "monthly_amount:Q",
-                title=f"Monthly {value_name.title()}",
+                title=f"Monthly {metric_name.title()}",
                 format=",.2f",
             ),
         ],
@@ -230,9 +259,14 @@ def create_run_chase_chart(
     chart = alt.layer(*layers)
 
     if title is None:
-        title = f"{value_name.title()} Run Chase (2025 vs 2026)"
+        years_label = _format_years_label(unique_years)
+        title = (
+            f"{metric_name.title()} Run Chase ({years_label})"
+            if years_label
+            else f"{metric_name.title()} Run Chase"
+        )
 
-    properties_kwargs: dict = {"height": height}
+    properties_kwargs: dict[str, Any] = {"height": height}
     if title:
         properties_kwargs["title"] = (
             alt.TitleParams(
