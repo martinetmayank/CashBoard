@@ -1,0 +1,2 @@
+[tool.ruff.format]
+line-ending = "cr-lf"

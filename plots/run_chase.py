@@ -3,25 +3,19 @@ from typing import Any
 import altair as alt
 import pandas as pd
 
-from config.colors import get_year_color_map
+from config.colors import (
+    RUN_CHASE_CURSOR_COLOR,
+    RUN_CHASE_GRID_COLOR,
+    get_year_color_map,
+)
+from config.config import (
+    DEFAULT_CHART_HEIGHT,
+    MONTH_NAMES,
+    MONTH_ORDER,
+    RUN_CHASE_CURVE_TENSION,
+    RUN_CHASE_TENSION_INTERPOLATIONS,
+)
 from utils.helper import format_currency, get_axis_label_expr
-
-MONTH_NAMES = {
-    1: "Jan",
-    2: "Feb",
-    3: "Mar",
-    4: "Apr",
-    5: "May",
-    6: "Jun",
-    7: "Jul",
-    8: "Aug",
-    9: "Sep",
-    10: "Oct",
-    11: "Nov",
-    12: "Dec",
-}
-MONTH_ORDER = list(MONTH_NAMES.values())
-TENSION_INTERPOLATIONS = {"cardinal", "cardinal-open", "cardinal-closed", "bundle"}
 
 
 def _format_years_label(unique_years: list[str]) -> str:
@@ -38,10 +32,10 @@ def create_run_chase_chart(
     df: pd.DataFrame,
     value_name: str | None = None,
     colors: list[str] | None = None,
-    height: int = 450,
+    height: int = DEFAULT_CHART_HEIGHT,
     title: str | alt.TitleParams | None = None,
     curve_interpolate: str = "cardinal",
-    curve_tension: float = 0.75,
+    curve_tension: float = RUN_CHASE_CURVE_TENSION,
     value_col: str | None = None,
 ) -> alt.LayerChart | alt.FacetChart:
     """Creates a cricket-style run chase / worm graph comparing cumulative progress
@@ -78,7 +72,7 @@ def create_run_chase_chart(
                 labelAngle=0,
                 grid=True,
                 gridDash=[2, 2],
-                gridColor="rgba(128, 128, 128, 0.15)",
+                gridColor=RUN_CHASE_GRID_COLOR,
             ),
         ),
         y=alt.Y(
@@ -89,7 +83,7 @@ def create_run_chase_chart(
                 labelExpr=get_axis_label_expr(),
                 grid=True,
                 gridDash=[2, 2],
-                gridColor="rgba(128, 128, 128, 0.15)",
+                gridColor=RUN_CHASE_GRID_COLOR,
             ),
         ),
         color=alt.Color(
@@ -111,7 +105,7 @@ def create_run_chase_chart(
         "interpolate": curve_interpolate,
         "strokeWidth": 3,
     }
-    if curve_interpolate in TENSION_INTERPOLATIONS:
+    if curve_interpolate in RUN_CHASE_TENSION_INTERPOLATIONS:
         line_kwargs["tension"] = float(min(max(curve_tension, 0.0), 1.0))
     lines = base.mark_line(**line_kwargs)
 
@@ -193,7 +187,7 @@ def create_run_chase_chart(
     cursor_rule = (
         alt.Chart(tooltip_df)
         .mark_rule(
-            color="rgba(128, 128, 128, 0.35)",
+            color=RUN_CHASE_CURSOR_COLOR,
             strokeDash=[3, 3],
         )
         .encode(

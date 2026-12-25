@@ -5,33 +5,22 @@ import altair as alt
 import numpy as np
 import pandas as pd
 
-from config.colors import get_year_colors
-from utils.helper import format_currency, get_axis_label_expr
-
-MONTH_NAMES = {
-    1: "Jan",
-    2: "Feb",
-    3: "Mar",
-    4: "Apr",
-    5: "May",
-    6: "Jun",
-    7: "Jul",
-    8: "Aug",
-    9: "Sep",
-    10: "Oct",
-    11: "Nov",
-    12: "Dec",
-}
-MONTH_LABEL_EXPR = (
-    "['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']"
-    "[datum.value]"
+from config.colors import (
+    SCATTER_BOX_MEDIAN_COLOR,
+    SCATTER_GRID_COLOR,
+    SCATTER_MEDIAN_HALO_COLOR,
+    SCATTER_MONTH_BAND_COLOR,
+    SUBTITLE_COLOR,
+    get_year_colors,
 )
-OPTIONAL_META_COLS: list[tuple[str, str]] = [
-    ("title", "Title"),
-    ("category_name", "Category"),
-    ("subcategory_name", "Subcategory"),
-    ("account", "Account"),
-]
+from config.config import (
+    CURRENCY_SYMBOL,
+    MONTH_LABEL_EXPR,
+    MONTH_NAMES,
+    OPTIONAL_META_COLS,
+    SCATTER_CHART_HEIGHT,
+)
+from utils.helper import format_currency, get_axis_label_expr
 
 
 def _compute_year_layout(n_years: int) -> tuple[list[float], float]:
@@ -159,7 +148,7 @@ def _build_month_bands() -> alt.Chart:
     band_df = pd.DataFrame([{"x1": m - 0.5, "x2": m + 0.5} for m in range(2, 13, 2)])
     return (
         alt.Chart(band_df)
-        .mark_rect(color="#888888", opacity=0.038)
+        .mark_rect(color=SCATTER_MONTH_BAND_COLOR, opacity=0.038)
         .encode(
             x=alt.X("x1:Q"),
             x2=alt.X2("x2:Q"),
@@ -258,7 +247,7 @@ def _compute_stats_and_outliers(
 def create_expense_scatter_chart(
     df: pd.DataFrame,
     colors: list[str] | None = None,
-    height: int = 500,
+    height: int = SCATTER_CHART_HEIGHT,
     title: str | alt.TitleParams | None = None,
     mode: Literal["scatter", "box"] = "scatter",
 ) -> alt.LayerChart | alt.FacetChart:
@@ -311,13 +300,13 @@ def create_expense_scatter_chart(
     y_scale = alt.Scale(type="log", base=10, domain=y_domain, nice=False)
     y_axis = alt.Axis(
         values=y_ticks,
-        labelExpr=get_axis_label_expr(prefix="₹"),
+        labelExpr=get_axis_label_expr(prefix=CURRENCY_SYMBOL),
         labelPadding=8,
         tickSize=0,
         domain=False,
         grid=True,
         gridDash=[2, 3],
-        gridColor="rgba(128, 128, 128, 0.18)",
+        gridColor=SCATTER_GRID_COLOR,
     )
     y_enc = alt.Y("amount:Q", title=None, scale=y_scale, axis=y_axis)
 
@@ -435,7 +424,7 @@ def create_expense_scatter_chart(
 
         medians = (
             alt.Chart(summary_df)
-            .mark_tick(size=box_width, thickness=2.0, color="rgba(17, 24, 39, 0.8)")
+            .mark_tick(size=box_width, thickness=2.0, color=SCATTER_BOX_MEDIAN_COLOR)
             .encode(
                 x=x_center_enc,
                 y=alt.Y("median:Q", title=None, scale=y_scale, axis=y_axis),
@@ -511,7 +500,7 @@ def create_expense_scatter_chart(
 
         median_halo = (
             alt.Chart(summary_df)
-            .mark_tick(size=24, thickness=4.5, color="#111827")
+            .mark_tick(size=24, thickness=4.5, color=SCATTER_MEDIAN_HALO_COLOR)
             .encode(
                 x=x_center_enc,
                 y=alt.Y("median:Q", title=None, scale=y_scale, axis=y_axis),
@@ -554,7 +543,7 @@ def create_expense_scatter_chart(
                 fontWeight=600,
                 subtitleFontSize=11.5,
                 subtitleFontWeight="normal",
-                subtitleColor="#888888",
+                subtitleColor=SUBTITLE_COLOR,
                 subtitlePadding=6,
                 offset=20,
             )

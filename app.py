@@ -1,12 +1,22 @@
 import pandas as pd
 import streamlit as st
 
-from config.colors import PASTEL_GREEN, PASTEL_RED
+from config.colors import MUTED_TEXT_COLOR, PASTEL_GREEN, PASTEL_RED
 from config.config import (
+    CASHFLOW_DONUT_COL_RATIOS,
+    DEFAULT_CHART_HEIGHT,
+    DIST_TOGGLE_COL_RATIOS,
+    DONUT_FILTER_COL_RATIOS,
     DONUT_HEIGHT,
     DONUT_LEGEND_COLUMNS,
     DONUT_MAX_SLICES,
+    FOOTER_SPACER_HEIGHT,
     N_YEARS,
+    PAGE_TITLE,
+    RUN_CHASE_CURVE_TENSION,
+    SCATTER_CHART_HEIGHT,
+    SUMMARY_BOTTOM_PADDING,
+    YOY_COL_RATIOS,
 )
 from plots import (
     build_donut_center_overlay_html,
@@ -28,7 +38,7 @@ from utils.loader import load_dashboard_data
 from utils.metrics import create_spending_summary
 
 st.set_page_config(
-    page_title="Cashew Dashboard",
+    page_title=PAGE_TITLE,
     layout="wide",
 )
 
@@ -60,28 +70,28 @@ def main():
         df=month_df,
         max_data_date=max_data_date,
         border=True,
-        bottom_padding=30,
+        bottom_padding=SUMMARY_BOTTOM_PADDING,
     )
 
     bidirectional_chart = create_bidirectional_bar_chart(
         month_df,
         ["income", "expense"],
         [PASTEL_GREEN, PASTEL_RED],
-        height=450,
+        height=DEFAULT_CHART_HEIGHT,
         title="Monthly Cash Flow (Income vs Expense)",
     )
 
     income_yoy_chart = create_yoy_bar_chart(
         income_yoy_df,
         value_name="income",
-        height=450,
+        height=DEFAULT_CHART_HEIGHT,
         title="Income Year-over-Year",
     )
 
     expense_yoy_chart = create_yoy_bar_chart(
         expense_yoy_df,
         value_name="expense",
-        height=450,
+        height=DEFAULT_CHART_HEIGHT,
         title="Expense Year-over-Year",
     )
 
@@ -93,8 +103,8 @@ def main():
     expense_run_chase_chart = create_run_chase_chart(
         df=expense_run_chase_df,
         value_col="expense",
-        height=450,
-        curve_tension=0.75,
+        height=DEFAULT_CHART_HEIGHT,
+        curve_tension=RUN_CHASE_CURVE_TENSION,
     )
 
     income_run_chase_df = get_run_chase_df(
@@ -105,8 +115,8 @@ def main():
     income_run_chase_chart = create_run_chase_chart(
         df=income_run_chase_df,
         value_col="income",
-        height=450,
-        curve_tension=0.75,
+        height=DEFAULT_CHART_HEIGHT,
+        curve_tension=RUN_CHASE_CURVE_TENSION,
     )
 
     if "cashflow_chart_rev" not in st.session_state:
@@ -124,7 +134,9 @@ def main():
         st.session_state["cashflow_chart_rev"] += 1
         st.session_state["donut_years_filter"] = all_years
 
-    col_flow, col_donut = st.columns([3.2, 1.0], vertical_alignment="top", border=True)
+    col_flow, col_donut = st.columns(
+        CASHFLOW_DONUT_COL_RATIOS, vertical_alignment="top", border=True
+    )
     with col_flow:
         cashflow_event = st.altair_chart(
             bidirectional_chart,
@@ -155,7 +167,9 @@ def main():
     reset_help = f"Reset to all-time expenses ({years_tooltip})"
 
     with col_donut:
-        filter_col, reset_col = st.columns([2.2, 1.0], vertical_alignment="center")
+        filter_col, reset_col = st.columns(
+            DONUT_FILTER_COL_RATIOS, vertical_alignment="center"
+        )
         with filter_col:
             selected_years = st.multiselect(
                 "Years",
@@ -229,7 +243,7 @@ def main():
             )
         )
 
-    col1, col2 = st.columns([1, 1])
+    col1, col2 = st.columns(YOY_COL_RATIOS)
     with col1, st.container(border=True):
         st.altair_chart(
             income_yoy_chart,
@@ -255,7 +269,7 @@ def main():
             )
 
     with st.container(border=True):
-        _, toggle_col = st.columns([5, 1], vertical_alignment="center")
+        _, toggle_col = st.columns(DIST_TOGGLE_COL_RATIOS, vertical_alignment="center")
         with toggle_col:
             dist_view = st.segmented_control(
                 "Chart view",
@@ -266,7 +280,7 @@ def main():
             )
         expense_dist_chart = create_expense_scatter_chart(
             df=df,
-            height=500,
+            height=SCATTER_CHART_HEIGHT,
             mode="box" if dist_view == "Box Plot" else "scatter",
         )
         st.altair_chart(
@@ -274,7 +288,10 @@ def main():
             width="stretch",
         )
 
-    st.markdown('<div style="height: 30px;"></div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div style="height: {FOOTER_SPACER_HEIGHT}px;"></div>',
+        unsafe_allow_html=True,
+    )
 
     st.markdown(
         f"""
@@ -285,7 +302,7 @@ def main():
             width: 100%;
             text-align: center;
             padding: 8px 0;
-            color: #888;
+            color: {MUTED_TEXT_COLOR};
             font-size: 0.75rem;
             background-color: var(--background-color);
             z-index: 999;

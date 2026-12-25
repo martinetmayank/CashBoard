@@ -2,7 +2,12 @@ import calendar
 
 import pandas as pd
 
-from config.config import NUMBER_FORMAT
+from config.config import (
+    CURRENCY_SYMBOL,
+    DONUT_MAX_SLICES,
+    MONTH_NAMES,
+    NUMBER_FORMAT,
+)
 
 
 def _group_indian_int(int_str: str) -> str:
@@ -26,7 +31,7 @@ def _group_indian_int(int_str: str) -> str:
 def format_currency(
     value: float,
     decimals: int = 2,
-    symbol: str = "₹",
+    symbol: str = CURRENCY_SYMBOL,
     number_format: str | None = None,
 ) -> str:
     """Formats a number using either Indian or International grouping."""
@@ -46,7 +51,7 @@ def format_currency(
 
 def format_compact_currency(
     value: float,
-    symbol: str = "₹",
+    symbol: str = CURRENCY_SYMBOL,
     number_format: str | None = None,
 ) -> str:
     """Formats a currency value compactly (k/L/Cr for Indian, k/M/B for Intl)."""
@@ -208,21 +213,6 @@ def get_run_chase_df(
         pd.to_numeric(filtered_df["amount"], errors="coerce").fillna(0.0).abs()
     )
 
-    month_names = {
-        1: "Jan",
-        2: "Feb",
-        3: "Mar",
-        4: "Apr",
-        5: "May",
-        6: "Jun",
-        7: "Jul",
-        8: "Aug",
-        9: "Sep",
-        10: "Oct",
-        11: "Nov",
-        12: "Dec",
-    }
-
     if filtered_df.empty:
         return pd.DataFrame(
             columns=[
@@ -245,7 +235,7 @@ def get_run_chase_df(
         month_idx = pd.Index(range(1, end_month + 1), name="month")
         monthly_df = monthly_series.reindex(month_idx, fill_value=0.0).reset_index()
         monthly_df.columns = ["month", "monthly_amount"]
-        monthly_df["month_label"] = monthly_df["month"].map(month_names)
+        monthly_df["month_label"] = monthly_df["month"].map(MONTH_NAMES)
         monthly_df["cum_amount"] = monthly_df["monthly_amount"].cumsum()
         monthly_df["year"] = str(year)
         records.append(monthly_df)
@@ -269,7 +259,7 @@ def get_category_breakdown_df(
     is_income: bool = False,
     month_label: str | None = None,
     years: list[int] | None = None,
-    max_slices: int = 8,
+    max_slices: int = DONUT_MAX_SLICES,
 ) -> pd.DataFrame:
     """Aggregates positive amounts by category for all time, selected `years`,
     or a single month (`"%b %Y"`), sorted descending with `"Others"` placed

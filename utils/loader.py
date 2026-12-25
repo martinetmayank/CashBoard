@@ -3,6 +3,8 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
+from config.config import DATA_COLUMNS, TRUTHY_STRINGS
+
 
 @st.cache_data
 def load_data(file_source: Any) -> pd.DataFrame:
@@ -11,26 +13,13 @@ def load_data(file_source: Any) -> pd.DataFrame:
 
     df = pd.read_csv(file_source)
     df.columns = df.columns.str.lower().str.replace(" ", "_")
-    cols_to_keep = [
-        "account",
-        "amount",
-        "title",
-        "date",
-        "income",
-        "category_name",
-        "subcategory_name",
-    ]
-    cols_present = [c for c in cols_to_keep if c in df.columns]
+    cols_present = [c for c in DATA_COLUMNS if c in df.columns]
     df = df[cols_present].copy()
 
     if "income" in df.columns:
         if df["income"].dtype == object:
             df["income"] = (
-                df["income"]
-                .astype(str)
-                .str.strip()
-                .str.lower()
-                .isin(["true", "1", "t", "yes"])
+                df["income"].astype(str).str.strip().str.lower().isin(TRUTHY_STRINGS)
             )
         else:
             df["income"] = df["income"].astype(bool)

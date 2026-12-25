@@ -2,6 +2,7 @@ import altair as alt
 import pandas as pd
 
 from config.colors import get_year_colors
+from config.config import DEFAULT_CHART_HEIGHT, MONTH_NAMES, MONTH_ORDER
 from utils.helper import format_currency, get_axis_label_expr
 
 
@@ -9,7 +10,7 @@ def create_yoy_bar_chart(
     yoy_df: pd.DataFrame,
     value_name: str,
     colors: list[str] | None = None,
-    height: int = 400,
+    height: int = DEFAULT_CHART_HEIGHT,
     title: str | alt.TitleParams | None = None,
 ) -> alt.Chart:
 
@@ -26,22 +27,7 @@ def create_yoy_bar_chart(
     chart_df["month"] = chart_df["month"].astype(int)
     chart_df["year"] = chart_df["year"].astype(str)
 
-    month_names = {
-        1: "Jan",
-        2: "Feb",
-        3: "Mar",
-        4: "Apr",
-        5: "May",
-        6: "Jun",
-        7: "Jul",
-        8: "Aug",
-        9: "Sep",
-        10: "Oct",
-        11: "Nov",
-        12: "Dec",
-    }
-
-    chart_df["month_label"] = chart_df["month"].map(month_names)  # type: ignore
+    chart_df["month_label"] = chart_df["month"].map(MONTH_NAMES)  # type: ignore
     chart_df["value_fmt"] = chart_df[value_name].map(format_currency)
 
     unique_years = sorted(chart_df["year"].unique(), key=int)
@@ -56,7 +42,7 @@ def create_yoy_bar_chart(
             x=alt.X(
                 "month_label:N",
                 title=None,
-                sort=list(month_names.values()),
+                sort=MONTH_ORDER,
             ),
             xOffset=alt.XOffset(
                 "year:N",

@@ -1,6 +1,8 @@
 import altair as alt
 import pandas as pd
 
+from config.colors import SUBTITLE_COLOR
+from config.config import DEFAULT_CHART_HEIGHT
 from utils.helper import format_currency, get_axis_label_expr
 
 
@@ -8,7 +10,7 @@ def create_bidirectional_bar_chart(
     df: pd.DataFrame,
     value_cols: list[str],
     colors: list[str],
-    height: int = 400,
+    height: int = DEFAULT_CHART_HEIGHT,
     title: str | alt.TitleParams | None = "Monthly Cash Flow",
 ) -> alt.Chart:
     """Creates a clickable bidirectional monthly cash flow bar chart.
@@ -93,7 +95,7 @@ def create_bidirectional_bar_chart(
                 fontWeight=600,
                 subtitleFontSize=11,
                 subtitleFontWeight="normal",
-                subtitleColor="#888888",
+                subtitleColor=SUBTITLE_COLOR,
                 subtitlePadding=5,
                 offset=18,
             )

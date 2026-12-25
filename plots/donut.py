@@ -3,9 +3,12 @@ import html
 import altair as alt
 import pandas as pd
 
-from config.colors import DONUT_OTHERS_COLOR, DONUT_PALETTE
-from config.config import (
+from config.colors import (
     DONUT_CENTER_SUBTITLE_COLOR,
+    DONUT_OTHERS_COLOR,
+    DONUT_PALETTE,
+)
+from config.config import (
     DONUT_CORNER_RADIUS,
     DONUT_HEIGHT,
     DONUT_INNER_RADIUS,

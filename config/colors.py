@@ -35,6 +35,28 @@ DONUT_PALETTE: list[str] = [
 # Muted slate grey reserved strictly for the "Others" bucket.
 DONUT_OTHERS_COLOR = "#94A3B8"
 
+# Shared neutral / UI colors (readable on both dark and light themes).
+MUTED_TEXT_COLOR = "#888888"
+SUBTITLE_COLOR = MUTED_TEXT_COLOR
+DONUT_CENTER_SUBTITLE_COLOR = MUTED_TEXT_COLOR
+
+# KPI summary card colors.
+KPI_DELTA_UP_COLOR = "#ef4444"
+KPI_DELTA_DOWN_COLOR = "#21c55d"
+KPI_DELTA_UP_BG = "rgba(239, 68, 68, 0.15)"
+KPI_DELTA_DOWN_BG = "rgba(33, 197, 93, 0.15)"
+KPI_DIVIDER_COLOR = "rgba(128, 128, 128, 0.25)"
+
+# Run chase chart colors.
+RUN_CHASE_GRID_COLOR = "rgba(128, 128, 128, 0.15)"
+RUN_CHASE_CURSOR_COLOR = "rgba(128, 128, 128, 0.35)"
+
+# Scatter / box plot colors.
+SCATTER_GRID_COLOR = "rgba(128, 128, 128, 0.18)"
+SCATTER_MONTH_BAND_COLOR = MUTED_TEXT_COLOR
+SCATTER_BOX_MEDIAN_COLOR = "rgba(17, 24, 39, 0.8)"
+SCATTER_MEDIAN_HALO_COLOR = "#111827"
+
 
 def get_year_color_map(
     years: Sequence[str | int],

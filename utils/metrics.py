@@ -1,6 +1,16 @@
 import pandas as pd
 import streamlit as st
 
+from config.colors import (
+    KPI_DELTA_DOWN_BG,
+    KPI_DELTA_DOWN_COLOR,
+    KPI_DELTA_UP_BG,
+    KPI_DELTA_UP_COLOR,
+    KPI_DIVIDER_COLOR,
+    MUTED_TEXT_COLOR,
+)
+from config.config import EARLY_YEAR_NOTE_DAYS, SUMMARY_BOTTOM_PADDING
+
 from .helper import format_currency, get_spends
 
 
@@ -8,7 +18,7 @@ def create_spending_summary(
     df: pd.DataFrame,
     max_data_date: pd.Timestamp,
     border: bool = True,
-    bottom_padding: int = 30,
+    bottom_padding: int = SUMMARY_BOTTOM_PADDING,
     title: str | None = "Expense Summary",
 ) -> None:
     last_year_date = pd.Timestamp(
@@ -53,11 +63,11 @@ def create_spending_summary(
             * 100
         )
         average_arrow = "↑" if average_spends_change >= 0 else "↓"
-        average_color = "#ef4444" if average_spends_change >= 0 else "#21c55d"
+        average_color = (
+            KPI_DELTA_UP_COLOR if average_spends_change >= 0 else KPI_DELTA_DOWN_COLOR
+        )
         average_background = (
-            "rgba(239, 68, 68, 0.15)"
-            if average_spends_change >= 0
-            else "rgba(33, 197, 93, 0.15)"
+            KPI_DELTA_UP_BG if average_spends_change >= 0 else KPI_DELTA_DOWN_BG
         )
         delta_text = f"{average_arrow} {abs(average_spends_change):.1f}%"
     else:
@@ -69,11 +79,11 @@ def create_spending_summary(
     days_elapsed = (max_data_date - pd.Timestamp(max_data_date.year, 1, 1)).days + 1
     day_word = "day" if days_elapsed == 1 else "days"
     early_year_note_html = ""
-    if days_elapsed < 30:
+    if days_elapsed < EARLY_YEAR_NOTE_DAYS:
         early_year_note_html = f"""
             <div style="
                 text-align: center;
-                color: #888;
+                color: {MUTED_TEXT_COLOR};
                 font-size: 0.72rem;
                 margin-top: 4px;
             ">
@@ -124,7 +134,7 @@ def create_spending_summary(
             <div style="flex: 1; text-align: center; padding: 0 16px;">
                 <div style="
                     font-size: 0.85rem;
-                    color: #888;
+                    color: {MUTED_TEXT_COLOR};
                     font-weight: 500;
                     margin-bottom: 6px;
                 ">
@@ -146,7 +156,7 @@ def create_spending_summary(
                     </div>
                 </div>
                 <div style="
-                    color: #888;
+                    color: {MUTED_TEXT_COLOR};
                     font-size: 0.8rem;
                     margin-top: 6px;
                 ">
@@ -155,13 +165,13 @@ def create_spending_summary(
             </div>
 
             <!-- Divider 1 -->
-            <div style="width: 1px; height: 52px; background: rgba(128, 128, 128, 0.25);"></div>
+            <div style="width: 1px; height: 52px; background: {KPI_DIVIDER_COLOR};"></div>
 
             <!-- Metric 2 -->
             <div style="flex: 1; text-align: center; padding: 0 16px;">
                 <div style="
                     font-size: 0.85rem;
-                    color: #888;
+                    color: {MUTED_TEXT_COLOR};
                     font-weight: 500;
                     margin-bottom: 6px;
                 ">
@@ -184,7 +194,7 @@ def create_spending_summary(
                     {delta_html}
                 </div>
                 <div style="
-                    color: #888;
+                    color: {MUTED_TEXT_COLOR};
                     font-size: 0.8rem;
                     margin-top: 6px;
                 ">
@@ -193,13 +203,13 @@ def create_spending_summary(
             </div>
 
             <!-- Divider 2 -->
-            <div style="width: 1px; height: 52px; background: rgba(128, 128, 128, 0.25);"></div>
+            <div style="width: 1px; height: 52px; background: {KPI_DIVIDER_COLOR};"></div>
 
             <!-- Metric 3 -->
             <div style="flex: 1; text-align: center; padding: 0 16px;">
                 <div style="
                     font-size: 0.85rem;
-                    color: #888;
+                    color: {MUTED_TEXT_COLOR};
                     font-weight: 500;
                     margin-bottom: 6px;
                 ">
@@ -221,7 +231,7 @@ def create_spending_summary(
                     </div>
                 </div>
                 <div style="
-                    color: #888;
+                    color: {MUTED_TEXT_COLOR};
                     font-size: 0.8rem;
                     margin-top: 6px;
                 ">
