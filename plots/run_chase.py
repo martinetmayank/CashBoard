@@ -26,7 +26,7 @@ def create_run_chase_chart(
     colors: list[str],
     height: int = 450,
     title: str | alt.TitleParams | None = None,
-) -> alt.Chart:
+) -> alt.LayerChart | alt.FacetChart:
     """Creates a cricket-style run chase / worm graph comparing cumulative progress
     across months (Jan-Dec) for 2025 vs 2026.
     """
@@ -107,7 +107,77 @@ def create_run_chase_chart(
         ]
     )
 
-    layers: list[alt.Chart] = [lines, points]
+    # Build wide-format DataFrame (1 row per month) for cross-year cumulative hover tooltips
+    tooltip_cols: list[alt.Tooltip] = [
+        alt.Tooltip("month_label:N", title="Month"),
+    ]
+    if chart_df.empty:
+        tooltip_df = pd.DataFrame(columns=["month", "month_label"])
+    else:
+        pivot_df = chart_df.pivot_table(
+            index=["month", "month_label"],
+            columns="year",
+            values="cum_amount",
+            aggfunc="last",
+        ).reset_index()
+        tooltip_df = pivot_df[["month", "month_label"]].copy()
+        for year in unique_years:
+            col_name = f"cum_{year}"
+            if year in pivot_df.columns:
+                tooltip_df[col_name] = pivot_df[year].map(
+                    lambda v: f"{v:,.2f}" if pd.notna(v) else "—"
+                )
+            else:
+                tooltip_df[col_name] = "—"
+            tooltip_cols.append(
+                alt.Tooltip(f"{col_name}:N", title=f"{year} Cumulative")
+            )
+
+    # Interactive hover vertical cursor
+    nearest = alt.selection_point(
+        nearest=True,
+        on="pointerover",
+        fields=["month_label"],
+        empty=False,
+    )
+
+    hover_band = (
+        alt.Chart(tooltip_df)
+        .mark_rect(opacity=0)
+        .encode(
+            x=alt.X(
+                "month_label:N",
+                sort=MONTH_ORDER,
+                scale=alt.Scale(domain=MONTH_ORDER),
+            ),
+            tooltip=tooltip_cols,
+        )
+    )
+
+    selector = (
+        alt.Chart(tooltip_df)
+        .mark_point(opacity=0)
+        .encode(
+            x=alt.X("month_label:N", sort=MONTH_ORDER),
+            tooltip=tooltip_cols,
+        )
+        .add_params(nearest)
+    )
+
+    cursor_rule = (
+        alt.Chart(tooltip_df)
+        .mark_rule(
+            color="rgba(128, 128, 128, 0.35)",
+            strokeDash=[3, 3],
+        )
+        .encode(
+            x=alt.X("month_label:N", sort=MONTH_ORDER),
+            tooltip=tooltip_cols,
+        )
+        .transform_filter(nearest)
+    )
+
+    layers: list[alt.Chart] = [lines, hover_band, selector, cursor_rule, points]
 
     # 3. If 2025 exists, add a target rule (like 1st innings target score)
     if "2025" in unique_years:
@@ -137,36 +207,6 @@ def create_run_chase_chart(
             )
             layers.append(target_rule)
 
-    # 4. Interactive hover vertical cursor
-    nearest = alt.selection_point(
-        nearest=True,
-        on="pointerover",
-        fields=["month_label"],
-        empty=False,
-    )
-
-    selector = (
-        alt.Chart(chart_df)
-        .mark_point()
-        .encode(
-            x=alt.X("month_label:N", sort=MONTH_ORDER),
-            opacity=alt.value(0),
-        )
-        .add_params(nearest)
-    )
-
-    cursor_rule = (
-        alt.Chart(chart_df)
-        .mark_rule(
-            color="rgba(128, 128, 128, 0.35)",
-            strokeDash=[3, 3],
-        )
-        .encode(
-            x=alt.X("month_label:N", sort=MONTH_ORDER),
-        )
-        .transform_filter(nearest)
-    )
-
     hover_points = base.mark_circle(size=120).encode(
         opacity=alt.condition(nearest, alt.value(1), alt.value(0)),
         tooltip=[
@@ -185,7 +225,7 @@ def create_run_chase_chart(
         ],
     )
 
-    layers.extend([selector, cursor_rule, hover_points])
+    layers.append(hover_points)
 
     chart = alt.layer(*layers)
 
