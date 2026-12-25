@@ -4,6 +4,7 @@ import streamlit as st
 from config.colors import PASTEL_BLUE, PASTEL_GREEN, PASTEL_RED
 from plots import (
     create_bidirectional_bar_chart,
+    create_expense_scatter_chart,
     create_run_chase_chart,
     create_yoy_bar_chart,
 )
@@ -103,6 +104,27 @@ def main():
                 income_run_chase_chart,
                 width="stretch",
             )
+
+    with st.container(border=True):
+        _, toggle_col = st.columns([5, 1], vertical_alignment="center")
+        with toggle_col:
+            dist_view = st.segmented_control(
+                "Chart view",
+                options=["Scatter", "Box Plot"],
+                default="Scatter",
+                label_visibility="collapsed",
+                key="expense_dist_view",
+            )
+        expense_dist_chart = create_expense_scatter_chart(
+            df=df,
+            colors=[PASTEL_GREEN, PASTEL_BLUE],
+            height=500,
+            mode="box" if dist_view == "Box Plot" else "scatter",
+        )
+        st.altair_chart(
+            expense_dist_chart,
+            width="stretch",
+        )
 
     st.markdown('<div style="height: 30px;"></div>', unsafe_allow_html=True)
 
