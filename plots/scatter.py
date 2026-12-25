@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from config.colors import get_year_colors
+from utils.helper import format_currency, get_axis_label_expr
 
 MONTH_NAMES = {
     1: "Jan",
@@ -24,11 +25,6 @@ MONTH_NAMES = {
 MONTH_LABEL_EXPR = (
     "['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']"
     "[datum.value]"
-)
-RUPEE_TICK_EXPR = (
-    "datum.value >= 1000000 ? '₹' + (datum.value / 1000000) + 'M' "
-    ": datum.value >= 1000 ? '₹' + (datum.value / 1000) + 'k' "
-    ": '₹' + datum.value"
 )
 OPTIONAL_META_COLS: list[tuple[str, str]] = [
     ("title", "Title"),
@@ -237,11 +233,17 @@ def _compute_stats_and_outliers(
                 "count": len(vals),
                 "total": total,
                 "max_amt": max_amt,
-                "median_fmt": f"₹{median:,.2f}",
-                "iqr_fmt": f"₹{q1:,.0f} – ₹{q3:,.0f}",
-                "whisker_fmt": f"₹{lower_whisker:,.0f} – ₹{upper_whisker:,.0f}",
-                "total_fmt": f"₹{total:,.0f}",
-                "max_fmt": f"₹{max_amt:,.0f}",
+                "median_fmt": format_currency(median),
+                "iqr_fmt": (
+                    f"{format_currency(q1, decimals=0)} – "
+                    f"{format_currency(q3, decimals=0)}"
+                ),
+                "whisker_fmt": (
+                    f"{format_currency(lower_whisker, decimals=0)} – "
+                    f"{format_currency(upper_whisker, decimals=0)}"
+                ),
+                "total_fmt": format_currency(total, decimals=0),
+                "max_fmt": format_currency(max_amt, decimals=0),
             }
         )
 
@@ -279,7 +281,7 @@ def create_expense_scatter_chart(
     chart_df["month"] = chart_df["date"].dt.month.astype(int)
     chart_df["year"] = chart_df["date"].dt.year.astype(str)
     chart_df["month_label"] = chart_df["month"].map(MONTH_NAMES)
-    chart_df["amount_fmt"] = chart_df["amount"].map(lambda v: f"₹{v:,.2f}")
+    chart_df["amount_fmt"] = chart_df["amount"].map(format_currency)
 
     unique_years = sorted(chart_df["year"].unique(), key=int)
     range_colors = get_year_colors(unique_years, fallback_palette=colors)
@@ -309,7 +311,7 @@ def create_expense_scatter_chart(
     y_scale = alt.Scale(type="log", base=10, domain=y_domain, nice=False)
     y_axis = alt.Axis(
         values=y_ticks,
-        labelExpr=RUPEE_TICK_EXPR,
+        labelExpr=get_axis_label_expr(prefix="₹"),
         labelPadding=8,
         tickSize=0,
         domain=False,

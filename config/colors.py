@@ -19,6 +19,22 @@ MID_YEAR_PALETTE: list[str] = [
     PASTEL_TEAL,
 ]
 
+# Vibrant, alternating cool/warm categorical colors ordered so the largest
+# slices get the highest-contrast colors first. "Others" is reserved separately.
+DONUT_PALETTE: list[str] = [
+    "#60A5FA",  # Sky Blue
+    "#FB923C",  # Warm Orange
+    "#4ADE80",  # Emerald Green
+    "#F472B6",  # Rose Pink
+    "#FACC15",  # Golden Amber
+    "#A78BFA",  # Violet
+    "#2DD4BF",  # Teal
+    "#F87171",  # Coral Red
+]
+
+# Muted slate grey reserved strictly for the "Others" bucket.
+DONUT_OTHERS_COLOR = "#94A3B8"
+
 
 def get_year_color_map(
     years: Sequence[str | int],

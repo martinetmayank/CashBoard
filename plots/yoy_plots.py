@@ -2,6 +2,7 @@ import altair as alt
 import pandas as pd
 
 from config.colors import get_year_colors
+from utils.helper import format_currency, get_axis_label_expr
 
 
 def create_yoy_bar_chart(
@@ -41,6 +42,7 @@ def create_yoy_bar_chart(
     }
 
     chart_df["month_label"] = chart_df["month"].map(month_names)  # type: ignore
+    chart_df["value_fmt"] = chart_df[value_name].map(format_currency)
 
     unique_years = sorted(chart_df["year"].unique(), key=int)
     range_colors = get_year_colors(unique_years, fallback_palette=colors)
@@ -65,7 +67,7 @@ def create_yoy_bar_chart(
                 f"{value_name}:Q",
                 title=None,
                 scale=alt.Scale(zero=True),
-                axis=alt.Axis(format="~s"),
+                axis=alt.Axis(labelExpr=get_axis_label_expr()),
             ),
             color=alt.Color(
                 "year:N",
@@ -89,9 +91,8 @@ def create_yoy_bar_chart(
                     title="Year",
                 ),
                 alt.Tooltip(
-                    f"{value_name}:Q",
+                    "value_fmt:N",
                     title=value_name.title(),
-                    format=",.2f",
                 ),
             ],
         )

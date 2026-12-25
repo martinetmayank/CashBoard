@@ -2,13 +2,28 @@ import pandas as pd
 import streamlit as st
 
 from config.colors import PASTEL_GREEN, PASTEL_RED
+from config.config import (
+    DONUT_HEIGHT,
+    DONUT_LEGEND_COLUMNS,
+    DONUT_MAX_SLICES,
+    N_YEARS,
+)
 from plots import (
+    build_donut_center_overlay_html,
+    build_donut_header_html,
+    build_donut_legend_html,
     create_bidirectional_bar_chart,
+    create_category_donut_chart,
     create_expense_scatter_chart,
     create_run_chase_chart,
     create_yoy_bar_chart,
 )
-from utils.helper import create_monthly_df, get_run_chase_df, get_yoy_df
+from utils.helper import (
+    create_monthly_df,
+    get_category_breakdown_df,
+    get_run_chase_df,
+    get_yoy_df,
+)
 from utils.loader import load_dashboard_data
 from utils.metrics import create_spending_summary
 
@@ -21,6 +36,12 @@ st.set_page_config(
 def main():
     df = load_dashboard_data()
     if df is None:
+        return
+
+    available_years = sorted(int(y) for y in df["year"].dropna().unique())
+    active_years = available_years[-N_YEARS:] if N_YEARS > 0 else available_years
+    df = df[df["year"].isin(active_years)].copy()
+    if df.empty:
         return
 
     max_data_date: pd.Timestamp = df["date"].max()  # type: ignore
@@ -88,10 +109,124 @@ def main():
         curve_tension=0.75,
     )
 
-    with st.container(border=True):
-        st.altair_chart(
+    if "cashflow_chart_rev" not in st.session_state:
+        st.session_state["cashflow_chart_rev"] = 0
+
+    valid_months = set(month_df["month_label"].tolist())
+    all_years = active_years
+
+    if "donut_years_filter" in st.session_state:
+        st.session_state["donut_years_filter"] = [
+            y for y in st.session_state["donut_years_filter"] if y in all_years
+        ]
+
+    def _reset_cashflow_selection() -> None:
+        st.session_state["cashflow_chart_rev"] += 1
+        st.session_state["donut_years_filter"] = all_years
+
+    col_flow, col_donut = st.columns([3.2, 1.0], vertical_alignment="top", border=True)
+    with col_flow:
+        cashflow_event = st.altair_chart(
             bidirectional_chart,
+            key=f"cashflow_chart_{st.session_state['cashflow_chart_rev']}",
+            on_select="rerun",
+            selection_mode="bar_select",
             width="stretch",
+        )
+
+    selected_month: str | None = None
+    selected_type = "expense"
+    if cashflow_event is not None and hasattr(cashflow_event, "selection"):
+        selected_points = cashflow_event.selection.get("bar_select") or []
+        if selected_points:
+            cand_month = selected_points[-1].get("month_label")
+            cand_type = selected_points[-1].get("type")
+            if (
+                isinstance(cand_month, str)
+                and cand_month in valid_months
+                and cand_type in ("income", "expense")
+            ):
+                selected_month = cand_month
+                selected_type = cand_type
+
+    is_income_donut = selected_type == "income"
+
+    years_tooltip = ", ".join(str(y) for y in all_years)
+    reset_help = f"Reset to all-time expenses ({years_tooltip})"
+
+    with col_donut:
+        filter_col, reset_col = st.columns([2.2, 1.0], vertical_alignment="center")
+        with filter_col:
+            selected_years = st.multiselect(
+                "Years",
+                options=all_years,
+                default=all_years,
+                placeholder="Select years...",
+                label_visibility="collapsed",
+                disabled=selected_month is not None,
+                key="donut_years_filter",
+            )
+
+        is_filtered = (selected_month is not None) or (
+            len(selected_years) < len(all_years)
+        )
+        with reset_col:
+            st.button(
+                "Reset",
+                icon=":material/restart_alt:",
+                help=reset_help,
+                key="reset_donut_btn",
+                disabled=not is_filtered,
+                on_click=_reset_cashflow_selection,
+                width="stretch",
+            )
+
+        breakdown_df = get_category_breakdown_df(
+            df=df,
+            is_income=is_income_donut,
+            month_label=selected_month,
+            years=None if selected_month is not None else selected_years,
+            max_slices=DONUT_MAX_SLICES,
+        )
+
+        donut_title = "Income Breakup" if is_income_donut else "Expense Breakup"
+        if selected_month is not None:
+            donut_subtitle = selected_month
+        elif not selected_years:
+            donut_subtitle = "No Year Selected"
+        elif len(selected_years) == len(all_years):
+            donut_subtitle = "All Years (Expenses)"
+        else:
+            years_text = ", ".join(str(y) for y in sorted(selected_years))
+            donut_subtitle = f"{years_text} (Expenses)"
+
+        donut_center = "Income" if is_income_donut else "Expenses"
+        st.html(
+            build_donut_header_html(
+                title=donut_title,
+                subtitle=donut_subtitle,
+            )
+        )
+        with st.container(key="cb_donut_ring_box", gap=None):
+            st.altair_chart(
+                create_category_donut_chart(
+                    breakdown_df=breakdown_df,
+                    height=DONUT_HEIGHT,
+                ),
+                width="stretch",
+            )
+            st.html(
+                build_donut_center_overlay_html(
+                    breakdown_df=breakdown_df,
+                    center_label=donut_center,
+                    height=DONUT_HEIGHT,
+                )
+            )
+        st.html(
+            build_donut_legend_html(
+                breakdown_df=breakdown_df,
+                legend_columns=DONUT_LEGEND_COLUMNS,
+            )
         )
 
     col1, col2 = st.columns([1, 1])

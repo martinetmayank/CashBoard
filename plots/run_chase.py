@@ -4,6 +4,7 @@ import altair as alt
 import pandas as pd
 
 from config.colors import get_year_color_map
+from utils.helper import format_currency, get_axis_label_expr
 
 MONTH_NAMES = {
     1: "Jan",
@@ -60,6 +61,8 @@ def create_run_chase_chart(
     chart_df["month"] = chart_df["month"].astype(int)
     if "month_label" not in chart_df.columns:
         chart_df["month_label"] = chart_df["month"].map(MONTH_NAMES)
+    chart_df["cum_fmt"] = chart_df["cum_amount"].map(format_currency)
+    chart_df["monthly_fmt"] = chart_df["monthly_amount"].map(format_currency)
 
     unique_years = sorted(chart_df["year"].unique(), key=int)
     color_map = get_year_color_map(unique_years, fallback_palette=colors)
@@ -83,7 +86,7 @@ def create_run_chase_chart(
             title=None,
             scale=alt.Scale(zero=True),
             axis=alt.Axis(
-                format="~s",
+                labelExpr=get_axis_label_expr(),
                 grid=True,
                 gridDash=[2, 2],
                 gridColor="rgba(128, 128, 128, 0.15)",
@@ -120,14 +123,12 @@ def create_run_chase_chart(
             alt.Tooltip("month_label:N", title="Month"),
             alt.Tooltip("year:N", title="Year"),
             alt.Tooltip(
-                "cum_amount:Q",
+                "cum_fmt:N",
                 title=f"Cumulative {metric_name.title()}",
-                format=",.2f",
             ),
             alt.Tooltip(
-                "monthly_amount:Q",
+                "monthly_fmt:N",
                 title=f"Monthly {metric_name.title()}",
-                format=",.2f",
             ),
         ]
     )
@@ -150,7 +151,7 @@ def create_run_chase_chart(
             col_name = f"cum_{year}"
             if year in pivot_df.columns:
                 tooltip_df[col_name] = pivot_df[year].map(
-                    lambda v: f"{v:,.2f}" if pd.notna(v) else "—"
+                    lambda v: format_currency(v) if pd.notna(v) else "—"
                 )
             else:
                 tooltip_df[col_name] = "—"
@@ -215,7 +216,10 @@ def create_run_chase_chart(
                 [
                     {
                         "target": target_val,
-                        "label": f"{year} Target ({metric_name.title()}): ₹{target_val:,.2f}",
+                        "label": (
+                            f"{year} Target ({metric_name.title()}): "
+                            f"{format_currency(target_val)}"
+                        ),
                     }
                 ]
             )
@@ -242,14 +246,12 @@ def create_run_chase_chart(
             alt.Tooltip("month_label:N", title="Month"),
             alt.Tooltip("year:N", title="Year"),
             alt.Tooltip(
-                "cum_amount:Q",
+                "cum_fmt:N",
                 title=f"Cumulative {metric_name.title()}",
-                format=",.2f",
             ),
             alt.Tooltip(
-                "monthly_amount:Q",
+                "monthly_fmt:N",
                 title=f"Monthly {metric_name.title()}",
-                format=",.2f",
             ),
         ],
     )

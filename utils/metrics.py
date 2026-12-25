@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 
-from .helper import get_spends
+from .helper import format_currency, get_spends
 
 
 def create_spending_summary(
@@ -142,7 +142,7 @@ def create_spending_summary(
                         line-height: 1.2;
                         white-space: nowrap;
                     ">
-                        ₹{this_year_agg_spends:,.0f}
+                        {format_currency(this_year_agg_spends, decimals=0)}
                     </div>
                 </div>
                 <div style="
@@ -179,7 +179,7 @@ def create_spending_summary(
                         line-height: 1.2;
                         white-space: nowrap;
                     ">
-                        ₹{this_year_average_spends_per_day:,.0f} / day
+                        {format_currency(this_year_average_spends_per_day, decimals=0)} / day
                     </div>
                     {delta_html}
                 </div>
@@ -188,7 +188,7 @@ def create_spending_summary(
                     font-size: 0.8rem;
                     margin-top: 6px;
                 ">
-                    {last_year}: ₹{last_year_average_spends_per_day:,.0f} / day
+                    {last_year}: {format_currency(last_year_average_spends_per_day, decimals=0)} / day
                 </div>
             </div>
 
@@ -217,7 +217,7 @@ def create_spending_summary(
                         line-height: 1.2;
                         white-space: nowrap;
                     ">
-                        ₹{this_year_estimated_spends:,.0f}
+                        {format_currency(this_year_estimated_spends, decimals=0)}
                     </div>
                 </div>
                 <div style="
@@ -225,7 +225,7 @@ def create_spending_summary(
                     font-size: 0.8rem;
                     margin-top: 6px;
                 ">
-                    {last_year} total: ₹{last_year_agg_spends:,.0f}
+                    {last_year} total: {format_currency(last_year_agg_spends, decimals=0)}
                 </div>
             </div>
         </div>
