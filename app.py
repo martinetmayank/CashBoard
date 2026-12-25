@@ -21,6 +21,9 @@ def main():
     df = load_dashboard_data()
     if df is None:
         return
+    df = load_dashboard_data()
+    if df is None:
+        return
 
     max_data_date: pd.Timestamp = df["date"].max()  # type: ignore
 
